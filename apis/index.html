@@ -55,6 +55,8 @@
         <a href="#slot-count" class="lvl2">등록 가능한 슬롯 수</a>
         <a href="#stats-section">통계</a>
         <a href="#stats" class="lvl2">페이지 사용 통계</a>
+        <a href="#agent-section">AI 에이전트 연결</a>
+        <a href="#claude-desktop" class="lvl2">Claude Desktop 연결 방법</a>
         <a href="#errors">Errors</a>
       </nav>
     </div>
@@ -3095,6 +3097,112 @@ if r['result'] == 'success':
       </div><!-- /stats -->
 
     </section><!-- /stats-section -->
+
+    <!-- AI 에이전트 연결 (backend : api/mcp.php · api/llms.txt, square 'AI 에이전트 연결' 화면과 같은 내용) -->
+    <section id="agent-section" class="card">
+      <h1>AI 에이전트 연결</h1>
+      <p>Claude, ChatGPT 같은 AI 에이전트가 회원의 AQR 페이지를 대화로 조회 · 생성 · 수정 · 삭제할 수 있습니다.
+      위의 API 와 같은 기능을 쓰며, 에이전트는 개발자 Token 대신 <strong>API 키</strong>로 회원을 확인합니다.</p>
+      <div class="info-box"><p>API 키는 AQR Square 에 로그인한 뒤 메뉴 <strong>"AI 에이전트 연결"</strong>에서 발급합니다. 키는 발급할 때 한 번만 보입니다.<br>
+      개발자 Token 과 달리 호출하는 서버의 IP 를 등록하지 않아도 됩니다. 키를 가진 사람은 로그인 없이 페이지를 지울 수도 있으니 드러나지 않게 보관하세요.</p></div>
+
+      <div class="sec-title">연결 정보</div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th style="width:190px">항목</th>
+                <th>설명</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="pname">MCP 서버</span></td>
+                <td><code>https://aplx.link/api/mcp</code> — Streamable HTTP. 도구 10개 (list_pages · get_page · get_slot_count · get_stats · create_page · create_pages · update_page · update_qr_style · delete_page · delete_pages)</td>
+              </tr>
+              <tr>
+                <td><span class="pname">인증</span></td>
+                <td>헤더 <code>X-API-Key: aqr_...</code> 또는 <code>Authorization: Bearer aqr_...</code></td>
+              </tr>
+              <tr>
+                <td><span class="pname">에이전트용 안내</span></td>
+                <td><a href="https://aplx.link/api/llms.txt">https://aplx.link/api/llms.txt</a> — 에이전트가 읽고 HTTP API 를 직접 부를 때</td>
+              </tr>
+              <tr>
+                <td><span class="pname">Poppy</span></td>
+                <td>Personal Agent Protocol 을 지원하는 에이전트는 키 없이 연결할 수 있습니다. 발견 문서 <code>https://aplx.link/.well-known/poppy.json</code>, OpenAPI <code>https://aplx.link/api/openapi.json</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      <!-- ── Claude Desktop ─────────────────────────────── -->
+      <div id="claude-desktop" class="api-section">
+        <h2>Claude Desktop 연결 방법</h2>
+        <p>두 방법 중 하나로 연결합니다. <strong>방법 1</strong>이 쉽고, 방법 1을 쓸 수 없을 때 <strong>방법 2</strong>를 쓰세요.</p>
+
+        <div class="sec-title">방법 1. 커넥터로 연결 (권장)</div>
+        <ol>
+          <li>Claude Desktop 의 <strong>설정(Settings) → 커넥터(Connectors)</strong>를 엽니다. (웹에서는 <a href="https://claude.ai/customize/connectors">claude.ai/customize/connectors</a>)</li>
+          <li><strong>+ 추가 → 사용자 지정 커넥터 추가(Add custom connector)</strong>를 누릅니다.</li>
+          <li>아래처럼 입력하고 <strong>추가(Add)</strong>를 누릅니다.</li>
+        </ol>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th style="width:190px">항목</th>
+                <th>값</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><span class="pname">이름</span></td><td>AQR</td></tr>
+              <tr><td><span class="pname">URL</span></td><td><code>https://aplx.link/api/mcp</code></td></tr>
+              <tr><td><span class="pname">Sign-in method</span></td><td>API key</td></tr>
+              <tr><td><span class="pname">API key</span></td><td>발급받은 키 (<code>aqr_</code> 로 시작)</td></tr>
+              <tr><td><span class="pname">Send as</span></td><td>Authorization: Bearer</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>새 대화에서 도구 메뉴에 AQR 이 켜져 있는지 확인하고 "내 AQR 페이지 목록 보여줘" 라고 말해 봅니다.
+        커넥터는 Anthropic 서버에서 AQR 에 접속합니다. 요금제에 따라 사용자 지정 커넥터 메뉴가 없으면 방법 2를 쓰세요.</p>
+
+        <div class="sec-title">방법 2. 설정 파일로 연결</div>
+        <ol>
+          <li>PC 에 <a href="https://nodejs.org">Node.js</a> (LTS 버전)를 설치합니다.</li>
+          <li>Claude Desktop 의 <strong>설정(Settings) → 개발자(Developer) → 설정 편집(Edit Config)</strong>을 누르면 <code>claude_desktop_config.json</code> 이 열립니다.<br>
+          위치 — Windows : <code>%APPDATA%\Claude\claude_desktop_config.json</code>, macOS : <code>~/Library/Application Support/Claude/claude_desktop_config.json</code></li>
+          <li>아래 내용을 넣고 <code>aqr_여기에_발급받은_키</code> 를 내 키로 바꿔 저장합니다. 이미 다른 <code>mcpServers</code> 항목이 있으면 그 안에 <code>"aqr"</code> 부분만 추가합니다.</li>
+          <li>Claude Desktop 을 <strong>완전히 종료한 뒤</strong> 다시 실행합니다. (Windows 는 작업 표시줄 트레이의 Claude 아이콘에서 종료)</li>
+        </ol>
+        <div class="json-wrap">
+          <div class="json-label">claude_desktop_config.json</div>
+          <pre>{
+  <span class="jk">"mcpServers"</span>: {
+    <span class="jk">"aqr"</span>: {
+      <span class="jk">"command"</span>: <span class="js">"npx"</span>,
+      <span class="jk">"args"</span>: [
+        <span class="js">"-y"</span>, <span class="js">"mcp-remote"</span>, <span class="js">"https://aplx.link/api/mcp"</span>,
+        <span class="js">"--transport"</span>, <span class="js">"http-only"</span>, <span class="js">"--no-oauth"</span>,
+        <span class="js">"--header"</span>, <span class="js">"X-API-Key:${AQR_API_KEY}"</span>
+      ],
+      <span class="jk">"env"</span>: { <span class="jk">"AQR_API_KEY"</span>: <span class="js">"aqr_여기에_발급받은_키"</span> }
+    }
+  }
+}</pre>
+        </div>
+        <p><code>X-API-Key:${AQR_API_KEY}</code> 의 콜론 앞뒤에 공백을 넣지 마세요. Windows 의 Claude Desktop 은 인자 속 공백을 제대로 넘기지 못합니다.</p>
+
+        <div class="sec-title">주의 · 문제 해결</div>
+        <ul>
+          <li>Claude 는 도구를 쓰기 전에 허락을 묻습니다. <strong>페이지 삭제</strong>는 되돌릴 수 없으니 어떤 페이지인지 확인한 뒤 허락하세요.</li>
+          <li>방법 2의 설정 파일에는 키가 그대로 저장됩니다. PC 를 함께 쓴다면 방법 1을 쓰세요.</li>
+          <li>키를 교체하거나 삭제하면 이전 키는 바로 쓸 수 없습니다. 커넥터 · 설정 파일의 키도 새 키로 바꿔야 합니다.</li>
+          <li>방법 2에서 aqr 이 보이지 않으면 Node.js 설치와 파일의 쉼표 · 괄호를 확인하세요. 기록은 Windows <code>%APPDATA%\Claude\logs\mcp-server-aqr.log</code>, macOS <code>~/Library/Logs/Claude/mcp-server-aqr.log</code> 에 남습니다.</li>
+        </ul>
+      </div><!-- /claude-desktop -->
+
+    </section><!-- /agent-section -->
 
     <!-- Errors -->
     <section id="errors" class="card">
