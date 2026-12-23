@@ -49,6 +49,7 @@
         <a href="#detail" class="lvl2">페이지 상세정보 가져오기</a>
         <a href="#update" class="lvl2">페이지 정보 업데이트</a>
         <a href="#update-qr-style" class="lvl2">QR 스타일 업데이트</a>
+        <a href="#themes" class="lvl2">템플릿별 테마 목록</a>
         <a href="#bulk-section">대량 처리 · 슬롯</a>
         <a href="#create-bulk" class="lvl2">페이지 정보 대량 생성</a>
         <a href="#delete-bulk" class="lvl2">페이지 대량 삭제</a>
@@ -113,7 +114,7 @@
               </tr>
               <tr>
                 <td><span class="pname">action</span></td>
-                <td>본문 — 기능 이름 (create / delete / list / detail / update / update_qr_style / create_bulk / delete_bulk / slot_count / stats)</td>
+                <td>본문 — 기능 이름 (create / delete / list / detail / update / update_qr_style / create_bulk / delete_bulk / slot_count / stats / themes)</td>
                 <td><span class="type">String</span></td>
               </tr>
               <tr>
@@ -241,6 +242,11 @@
                 <td><span class="type">String</span></td>
               </tr>
               <tr>
+                <td><span class="pname">theme</span></td>
+                <td>디자인 테마 번호 (<a href="#themes">테마 목록</a>의 theme). 0 이면 테마 없음(템플릿 기본 모습)</td>
+                <td><span class="type">Integer</span></td>
+              </tr>
+              <tr>
                 <td><span class="pname">timeout_stamp</span></td>
                 <td>페이지 표시 기한 (Unix time, 밀리초). 0 이면 기한 없음</td>
                 <td><span class="type">Integer</span></td>
@@ -312,7 +318,7 @@
               </tr>
               <tr>
                 <td><span class="pname">template_params</span></td>
-                <td>템플릿 상세 설정 (JSON 문자열)</td>
+                <td>템플릿 상세 설정 (JSON 문자열). 디자인 테마는 이 안의 tdesign 에 저장됩니다 (theme 과 같은 값)</td>
                 <td><span class="type">String</span></td>
               </tr>
               <tr>
@@ -466,6 +472,13 @@
                 <td><span class="req-y">Y</span></td>
                 <td><span class="type">String</span></td>
                 <td>100</td>
+              </tr>
+              <tr>
+                <td><span class="pname">theme</span></td>
+                <td>디자인 테마 번호. 기본(default) 템플릿의 <a href="#themes">테마 목록</a>에서 고릅니다 (1 ~ 5). 생략하거나 0 이면 테마 없음</td>
+                <td><span class="req-n">N</span></td>
+                <td><span class="type">Integer</span></td>
+                <td>-</td>
               </tr>
             </tbody>
           </table>
@@ -1164,6 +1177,7 @@ if r['result'] == 'success':
         <span class="jk">"mask_owner"</span>: <span class="js">"N"</span>,
         <span class="jk">"account_visible"</span>: <span class="js">"Y"</span>,
         <span class="jk">"template_name"</span>: <span class="js">"default"</span>,
+        <span class="jk">"theme"</span>: 0,
         <span class="jk">"timeout_stamp"</span>: 0,
         <span class="jk">"manage_duedate"</span>: 0,
         <span class="jk">"price"</span>: <span class="js">""</span>,
@@ -1371,6 +1385,7 @@ if r['result'] == 'success':
     <span class="jk">"mask_owner"</span>: <span class="js">"N"</span>,
     <span class="jk">"account_visible"</span>: <span class="js">"Y"</span>,
     <span class="jk">"template_name"</span>: <span class="js">"default"</span>,
+    <span class="jk">"theme"</span>: 2,
     <span class="jk">"timeout_stamp"</span>: 0,
     <span class="jk">"manage_duedate"</span>: 0,
     <span class="jk">"price"</span>: <span class="js">""</span>,
@@ -1567,6 +1582,13 @@ if r['result'] == 'success':
                 <td><span class="req-n">N</span></td>
                 <td><span class="type">String</span></td>
                 <td>1500</td>
+              </tr>
+              <tr>
+                <td><span class="pname">theme</span></td>
+                <td>디자인 테마 번호. 페이지 템플릿(template_name)의 <a href="#themes">테마 목록</a>에 있는 번호여야 합니다. 0 이면 테마를 없앱니다. template_params 의 다른 값은 그대로 두고 테마(tdesign)만 바꿉니다. 테마가 없는 템플릿은 0 만 받습니다</td>
+                <td><span class="req-n">N</span></td>
+                <td><span class="type">Integer</span></td>
+                <td>-</td>
               </tr>
             </tbody>
           </table>
@@ -2016,6 +2038,230 @@ if r['result'] == 'success':
         </div>
       </div><!-- /update-qr-style -->
 
+      <!-- ── 템플릿별 테마 목록 가져오기 ─────────────────────────────────────── -->
+      <div id="themes" class="api-section">
+        <h2>템플릿별 테마 목록 가져오기</h2>
+        <p>페이지 화면의 디자인 테마 목록을 템플릿별로 가져옵니다. square 의 페이지 생성 · 수정 화면에서 고르는 테마와 같습니다. 받은 theme 번호를 <a href="#create">페이지 생성</a> · <a href="#create-bulk">대량 생성</a> · <a href="#update">업데이트</a>의 theme 에 넣으면 그 테마가 적용됩니다.</p>
+        <div class="info-box"><p>테마가 있는 템플릿은 default(기본, 1 ~ 5) · wedding(결혼, 1 ~ 4) · others(기타 축하, 1 ~ 4) · condolence(부의, 1 ~ 4) 입니다. theme 0 은 테마 없음(템플릿 기본 모습)이며, 다른 템플릿(etc, custom.*)은 0 만 받습니다. 목록에 없는 번호를 보내면 400 / -6 오류가 납니다.</p></div>
+
+        <div class="sec-title">기본 정보</div>
+        <div class="endpoint-box">
+          <span class="method post">POST</span>
+          <code>https://aplx.link/api/</code>
+        </div>
+
+        <div class="sec-title">요청 파라미터</div>
+        <div class="sub-label">Header</div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th style="width:190px">파라미터명</th>
+                <th>설명</th>
+                <th style="width:56px">필수</th>
+                <th style="width:76px">타입</th>
+                <th style="width:76px">최대길이</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="pname">AQR-DEVELOPER-TOKEN</span></td>
+                <td>부여받은 개발자 Token 값을 헤더에 입력합니다.</td>
+                <td><span class="req-y">Y</span></td>
+                <td><span class="type">String</span></td>
+                <td>-</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="sub-label" style="margin-top:12px">Body — application/x-www-form-urlencoded</div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th style="width:150px">파라미터명</th>
+                <th>설명</th>
+                <th style="width:56px">필수</th>
+                <th style="width:76px">타입</th>
+                <th style="width:76px">최대길이</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="pname">action</span></td>
+                <td>"themes"를 입력합니다.</td>
+                <td><span class="req-y">Y</span></td>
+                <td><span class="type">String</span></td>
+                <td>20</td>
+              </tr>
+              <tr>
+                <td><span class="pname">email_address</span></td>
+                <td>가입시 입력한 이메일 주소를 입력합니다.</td>
+                <td><span class="req-y">Y</span></td>
+                <td><span class="type">String</span></td>
+                <td>100</td>
+              </tr>
+              <tr>
+                <td><span class="pname">form_lang</span></td>
+                <td>테마 이름의 언어 : "ko"(기본) / "us"(영어) / "ja"(일본어)</td>
+                <td><span class="req-n">N</span></td>
+                <td><span class="type">String</span></td>
+                <td>2</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="sec-title">요청 예시</div>
+        <div class="code-wrap">
+          <div class="code-tabs" id="ct-themes">
+            <button class="code-tab active" data-pane="cthemes-shell">Shell</button>
+            <button class="code-tab" data-pane="cthemes-php">PHP</button>
+            <button class="code-tab" data-pane="cthemes-js">JavaScript</button>
+            <button class="code-tab" data-pane="cthemes-py">Python</button>
+          </div>
+          <div class="code-pane active" id="cthemes-shell"><pre>curl -H "AQR-DEVELOPER-TOKEN: &lt;DEVELOPER TOKEN&gt;" \
+     -X POST \
+     --data-urlencode 'action=themes' \
+     --data-urlencode 'email_address=&lt;EMAILID&gt;' \
+     https://aplx.link/api/</pre></div>
+          <div class="code-pane" id="cthemes-php"><pre>$body['action']         = 'themes';
+$body['email_address']  = '&lt;EMAILID&gt;';
+
+$ch = curl_init();
+curl_setopt($ch, CURLOPT_URL,            'https://aplx.link/api/');
+curl_setopt($ch, CURLOPT_HTTPHEADER,     array('AQR-DEVELOPER-TOKEN: &lt;DEVELOPER TOKEN&gt;'));
+curl_setopt($ch, CURLOPT_POST,           true);
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+curl_setopt($ch, CURLOPT_POSTFIELDS,     http_build_query($body));
+$response = json_decode(curl_exec($ch), true);
+$status   = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+curl_close($ch);
+
+if ($response['result'] == 'success') {
+    // $response['data']['templates']['default']
+}</pre></div>
+          <div class="code-pane" id="cthemes-js"><pre>// Node.js 18+ (fetch 내장, async 함수 안에서). 개발자 Token 이 드러나므로 브라우저에서 직접 호출하지 마세요.
+const body = new URLSearchParams();
+body.append("action", "themes");
+body.append("email_address", "&lt;EMAILID&gt;");
+
+const res = await fetch("https://aplx.link/api/", {
+  method:  "POST",
+  headers: { "AQR-DEVELOPER-TOKEN": "&lt;DEVELOPER TOKEN&gt;" },
+  body:    body
+});
+const r = await res.json();
+if (r.result == "success") {
+  // r.data.templates.default
+}</pre></div>
+          <div class="code-pane" id="cthemes-py"><pre>import requests
+
+headers = {'AQR-DEVELOPER-TOKEN': '&lt;DEVELOPER TOKEN&gt;'}
+data = {
+    'action': 'themes',
+    'email_address': '&lt;EMAILID&gt;',
+}
+response = requests.post('https://aplx.link/api/', headers=headers, data=data)
+r = response.json()
+if r['result'] == 'success':
+    print(r['data']['templates']['default'])</pre></div>
+        </div>
+
+        <div class="sec-title">응답 파라미터</div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th style="width:190px">파라미터명</th>
+                <th>설명</th>
+                <th style="width:76px">타입</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="pname">result</span></td>
+                <td>처리 결과 ("success" 또는 "error")</td>
+                <td><span class="type">String</span></td>
+              </tr>
+              <tr>
+                <td><span class="pname">message</span></td>
+                <td>처리 결과가 "error"일 경우 오류 내용</td>
+                <td><span class="type">String</span></td>
+              </tr>
+              <tr>
+                <td><span class="pname">sendstatus</span></td>
+                <td>결과 코드 (0 = 성공, 음수 = 실패. 아래 Errors 참조)</td>
+                <td><span class="type">Integer</span></td>
+              </tr>
+              <tr>
+                <td><span class="pname">data.templates</span></td>
+                <td>템플릿 이름(default / wedding / others / condolence)별 테마 배열. 첫 항목은 theme 0 (테마 없음)</td>
+                <td><span class="type">Object</span></td>
+              </tr>
+              <tr>
+                <td><span class="pname">[].theme</span></td>
+                <td>테마 번호. 생성 · 업데이트의 theme 에 넣는 값</td>
+                <td><span class="type">Integer</span></td>
+              </tr>
+              <tr>
+                <td><span class="pname">[].name</span></td>
+                <td>테마 이름 (form_lang 언어)</td>
+                <td><span class="type">String</span></td>
+              </tr>
+              <tr>
+                <td><span class="pname">[].accent</span></td>
+                <td>테마 색 (#RRGGBB) — 페이지 제목 · 버튼 글자 · 상단 바에 쓰입니다. theme 0 에는 없습니다</td>
+                <td><span class="type">String</span></td>
+              </tr>
+              <tr>
+                <td><span class="pname">[].background</span></td>
+                <td>페이지 배경색 (#RRGGBB). theme 0 에는 없습니다</td>
+                <td><span class="type">String</span></td>
+              </tr>
+              <tr>
+                <td><span class="pname">[].text</span></td>
+                <td>본문 글자색 (#RRGGBB). theme 0 에는 없습니다</td>
+                <td><span class="type">String</span></td>
+              </tr>
+              <tr>
+                <td><span class="pname">[].image</span></td>
+                <td>테마 배경 사진 미리보기 주소. 사진이 있는 테마(결혼 · 기타 축하 · 부의)에만 있습니다</td>
+                <td><span class="type">String</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="sec-title">응답 예시</div>
+        <div class="json-wrap">
+          <div class="json-label">JSON Response (일부)</div>
+          <pre>{
+  <span class="jk">"result"</span>: <span class="js">"success"</span>,
+  <span class="jk">"message"</span>: <span class="js">"success"</span>,
+  <span class="jk">"sendstatus"</span>: 0,
+  <span class="jk">"data"</span>: {
+    <span class="jk">"templates"</span>: {
+      <span class="jk">"default"</span>: [
+        { <span class="jk">"theme"</span>: 0, <span class="jk">"name"</span>: <span class="js">"기본"</span> },
+        { <span class="jk">"theme"</span>: 1, <span class="jk">"name"</span>: <span class="js">"카페"</span>, <span class="jk">"accent"</span>: <span class="js">"#8a5a3c"</span>, <span class="jk">"background"</span>: <span class="js">"#f6efe7"</span>, <span class="jk">"text"</span>: <span class="js">"#3b2a20"</span> },
+        { <span class="jk">"theme"</span>: 2, <span class="jk">"name"</span>: <span class="js">"오피스"</span>, <span class="jk">"accent"</span>: <span class="js">"#3d6b5a"</span>, <span class="jk">"background"</span>: <span class="js">"#f4f6f8"</span>, <span class="jk">"text"</span>: <span class="js">"#1f2a33"</span> },
+        ...
+      ],
+      <span class="jk">"wedding"</span>: [
+        { <span class="jk">"theme"</span>: 0, <span class="jk">"name"</span>: <span class="js">"기본"</span> },
+        { <span class="jk">"theme"</span>: 1, <span class="jk">"name"</span>: <span class="js">"블러썸"</span>, <span class="jk">"accent"</span>: <span class="js">"#c9707d"</span>, <span class="jk">"background"</span>: <span class="js">"#fbf3f1"</span>, <span class="jk">"text"</span>: <span class="js">"#4a3b3b"</span>, <span class="jk">"image"</span>: <span class="js">"https://images.unsplash.com/..."</span> },
+        ...
+      ],
+      <span class="jk">"others"</span>: [ ... ],
+      <span class="jk">"condolence"</span>: [ ... ]
+    }
+  }
+}</pre>
+        </div>
+      </div><!-- /themes -->
+
     </section><!-- /page-section -->
 
     <!-- 대량 처리 · 슬롯 -->
@@ -2142,6 +2388,11 @@ if r['result'] == 'success':
                 <td><span class="pname">template_name</span></td>
                 <td>템플릿 : "default"(기본) / "wedding"(결혼) / "condolence"(부의) / "others"(기타 축하) / "etc"(프리미엄)</td>
                 <td><span class="type">String</span></td>
+              </tr>
+              <tr>
+                <td><span class="pname">theme</span></td>
+                <td>디자인 테마 번호. 그 항목 template_name 의 <a href="#themes">테마 목록</a>에 있는 번호 (default 1 ~ 5, wedding · condolence · others 1 ~ 4). 생략하거나 0 이면 테마 없음</td>
+                <td><span class="type">Integer</span></td>
               </tr>
               <tr>
                 <td><span class="pname">timeout_stamp</span></td>
@@ -3118,7 +3369,7 @@ if r['result'] == 'success':
             <tbody>
               <tr>
                 <td><span class="pname">MCP 서버</span></td>
-                <td><code>https://aplx.link/api/mcp</code> — Streamable HTTP. 도구 10개 (list_pages · get_page · get_slot_count · get_stats · create_page · create_pages · update_page · update_qr_style · delete_page · delete_pages)</td>
+                <td><code>https://aplx.link/api/mcp</code> — Streamable HTTP. 도구 11개 (list_pages · list_themes · get_page · get_slot_count · get_stats · create_page · create_pages · update_page · update_qr_style · delete_page · delete_pages)</td>
               </tr>
               <tr>
                 <td><span class="pname">인증</span></td>
@@ -3158,12 +3409,12 @@ if r['result'] == 'success':
             <tbody>
               <tr><td><span class="pname">이름</span></td><td>AQR</td></tr>
               <tr><td><span class="pname">URL</span></td><td><code>https://aplx.link/api/mcp</code></td></tr>
-              <tr><td><span class="pname">Sign-in method</span></td><td>API key</td></tr>
-              <tr><td><span class="pname">API key</span></td><td>발급받은 키 (<code>aqr_</code> 로 시작)</td></tr>
-              <tr><td><span class="pname">Send as</span></td><td>Authorization: Bearer</td></tr>
             </tbody>
           </table>
         </div>
+        <p>API 키는 필요 없고, 고급 설정(OAuth Client ID 등)은 비워 둡니다. 추가된 AQR 커넥터의 <strong>연결(Connect)</strong>을 누르면 AQR Square 가 열립니다.
+        로그인한 뒤 <strong>AI 에이전트 연결 승인</strong> 화면에 나온 요청(Claude · 허용할 권한)을 확인하고 <strong>승인</strong>하면 Claude 로 돌아가 연결이 끝납니다.
+        (OAuth 2.1 인가 코드 + PKCE, 동적 클라이언트 등록 — 발급자 메타데이터 <code>https://aplx.link/.well-known/oauth-authorization-server</code>)</p>
         <p>새 대화에서 도구 메뉴에 AQR 이 켜져 있는지 확인하고 "내 AQR 페이지 목록 보여줘" 라고 말해 봅니다.
         커넥터는 Anthropic 서버에서 AQR 에 접속합니다. 요금제에 따라 사용자 지정 커넥터 메뉴가 없으면 방법 2를 쓰세요.</p>
 
@@ -3197,7 +3448,7 @@ if r['result'] == 'success':
         <ul>
           <li>Claude 는 도구를 쓰기 전에 허락을 묻습니다. <strong>페이지 삭제</strong>는 되돌릴 수 없으니 어떤 페이지인지 확인한 뒤 허락하세요.</li>
           <li>방법 2의 설정 파일에는 키가 그대로 저장됩니다. PC 를 함께 쓴다면 방법 1을 쓰세요.</li>
-          <li>키를 교체하거나 삭제하면 이전 키는 바로 쓸 수 없습니다. 커넥터 · 설정 파일의 키도 새 키로 바꿔야 합니다.</li>
+          <li>키를 교체하거나 삭제하면 이전 키는 바로 쓸 수 없습니다. 설정 파일(방법 2)의 키도 새 키로 바꿔야 합니다. 방법 1의 연결은 square 'AI 에이전트 연결' 의 Poppy 연결 목록에서 끊습니다.</li>
           <li>방법 2에서 aqr 이 보이지 않으면 Node.js 설치와 파일의 쉼표 · 괄호를 확인하세요. 기록은 Windows <code>%APPDATA%\Claude\logs\mcp-server-aqr.log</code>, macOS <code>~/Library/Logs/Claude/mcp-server-aqr.log</code> 에 남습니다.</li>
         </ul>
       </div><!-- /claude-desktop -->
